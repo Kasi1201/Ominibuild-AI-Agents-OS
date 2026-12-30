@@ -33,3 +33,12 @@ Next.js, React, TypeScript, Tailwind CSS, Prisma, SQLite/PostgreSQL, Docker, and
 ## Engineering note
 
 The current project includes a simulation sandbox so the interface can be demonstrated without live model credentials. Production deployment should use environment variables or a managed secret store and should not commit local database files or provider keys.
+
+
+## Product thesis
+
+OmniBuild treats AI as an operating environment rather than a single chat box. The dashboard gives users places to manage agents, models, knowledge, workflows, keys, files, analytics, and administration.
+
+## Recruiter review
+
+The project demonstrates product-level AI engineering: provider abstraction, streaming behavior, sandbox fallbacks, RAG utilities, token/cost accounting, Prisma modeling, dashboard UX, and deployment-aware configuration. The current repository intentionally excludes the local SQLite database and generated dependencies.
