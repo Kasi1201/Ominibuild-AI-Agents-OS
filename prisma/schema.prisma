@@ -1,0 +1,138 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  passwordHash String?
+  name         String?
+  avatarUrl    String?
+  role         String        @default("user") // "user" | "admin"
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  keys         APIKey[]
+  folders      ChatFolder[]
+  threads      ChatThread[]
+  memories     MemoryNode[]
+  analytics    AnalyticsLog[]
+}
+
+model APIKey {
+  id         String    @id @default(uuid())
+  userId     String
+  provider   String    // "gemini" | "openai" | "anthropic" | "deepseek" | "groq" | "openrouter"
+  name       String
+  keyVal     String    // Encrypted or obfuscated key
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ChatFolder {
+  id        String       @id @default(uuid())
+  userId    String
+  name      String
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  threads   ChatThread[]
+}
+
+model ChatThread {
+  id        String       @id @default(uuid())
+  userId    String
+  folderId  String?
+  title     String       @default("New Chat")
+  model     String       @default("gemini-2.5-flash")
+  isPinned  Boolean      @default(false)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  folder    ChatFolder?  @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  messages  Message[]
+  tasks     AgentTask[]
+}
+
+model Message {
+  id             String      @id @default(uuid())
+  threadId       String
+  role           String      // "user" | "assistant" | "system" | "tool"
+  content        String
+  type           String      @default("text") // "text" | "code" | "thinking" | "system"
+  senderName     String?     // e.g. "Research Agent", "Coder Agent"
+  promptTokens   Int         @default(0)
+  completionTokens Int       @default(0)
+  cost           Float       @default(0.0)
+  metadata       String?     // Stringified JSON metadata (e.g. citations, tool calls)
+  createdAt      DateTime    @default(now())
+  thread         ChatThread  @relation(fields: [threadId], references: [id], onDelete: Cascade)
+}
+
+model Agent {
+  id           String      @id @default(uuid())
+  name         String
+  type         String      // "manager" | "research" | "writer" | "developer" | "analyst" | "reviewer" | "planner"
+  description  String
+  instructions String
+  status       String      @default("idle") // "idle" | "running" | "offline"
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model AgentTask {
+  id        String     @id @default(uuid())
+  threadId  String
+  agentType String     // e.g. "manager"
+  goal      String
+  status    String     @default("pending") // "pending" | "running" | "completed" | "failed"
+  plan      String?    // Stringified JSON plan of sub-steps
+  result    String?    // Stringified final result output
+  stepLogs  String?    // Text area of reasoning steps
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  thread    ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+}
+
+model MemoryNode {
+  id        String   @id @default(uuid())
+  userId    String
+  key       String
+  value     String
+  embedding String   @default("[]") // Stringified JSON array of floats
+  category  String   @default("general") // "user_preference" | "fact" | "context"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model KnowledgeDocument {
+  id          String   @id @default(uuid())
+  name        String
+  fileType    String   // "pdf" | "docx" | "txt" | "csv" | "xlsx" | "json" | "md"
+  filePath    String
+  status      String   @default("pending") // "pending" | "indexing" | "indexed" | "failed"
+  fileSize    Int
+  tokenCount  Int      @default(0)
+  content     String?  // Complete parsed text content or summary
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model AnalyticsLog {
+  id               String   @id @default(uuid())
+  userId           String?
+  model            String
+  path             String   // API Route called
+  promptTokens     Int      @default(0)
+  completionTokens Int      @default(0)
+  cost             Float    @default(0.0)
+  latency          Int      @default(0) // milliseconds
+  createdAt        DateTime @default(now())
+  user             User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
